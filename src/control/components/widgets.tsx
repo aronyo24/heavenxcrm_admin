@@ -170,23 +170,18 @@ export function PasswordInput({ value, onChange, required, placeholder }: {
   required?: boolean
   placeholder?: string
 }) {
-  const [visible, setVisible] = useState(false)
   return (
     <div className="flex gap-2">
-      <input
-        type={visible ? "text" : "password"} value={value} required={required} minLength={10} placeholder={placeholder}
-        autoComplete="new-password" spellCheck={false} onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 font-mono text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      <Input
+        type="password" value={value} required={required} minLength={10} placeholder={placeholder}
+        autoComplete="new-password" spellCheck={false} onChange={(e) => onChange(e.target.value)} className="font-mono"
       />
-      <button type="button" className="shrink-0 rounded-md border px-2.5 text-xs hover:bg-muted" onClick={() => setVisible((v) => !v)}>
-        {visible ? "Hide" : "Show"}
-      </button>
       <button type="button" className="shrink-0 rounded-md border px-2.5 text-xs hover:bg-muted"
-        onClick={() => { onChange(generatePassword()); setVisible(true) }}>
+        onClick={() => onChange(generatePassword())}>
         Generate
       </button>
       <button type="button" disabled={!value} className="shrink-0 rounded-md border px-2.5 text-xs hover:bg-muted disabled:opacity-40"
-        onClick={() => navigator.clipboard?.writeText(value)}>
+        onClick={() => { void navigator.clipboard?.writeText(value) }}>
         Copy
       </button>
     </div>

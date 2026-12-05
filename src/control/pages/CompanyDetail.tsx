@@ -13,6 +13,8 @@ import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
+import { CountrySelect, PhoneInput } from "../components/CountryPhone"
+import { rePrefixPhone } from "../lib/countries"
 import { ConfirmAction, Empty, Field, NativeSelect, PasswordInput, Panel, Pill, Spinner, UsageBar } from "../components/widgets"
 import {
   apiUrl, backupDownloadUrl, clearSessions, createBackup, deleteTenant, fetchBackups, fetchDataset, fetchDatasets,
@@ -312,8 +314,12 @@ function SettingsTab({ tenant, setTenant }: { tenant: Tenant; setTenant: (t: Ten
           <Field label="Administrator email" hint="Contact only — changing it does not change the login.">
             <Input type="email" value={form.admin_email} onChange={(e) => set("admin_email", e.target.value)} />
           </Field>
-          <Field label="Phone"><Input value={form.contact_phone} onChange={(e) => set("contact_phone", e.target.value)} /></Field>
-          <Field label="Country"><Input value={form.country} onChange={(e) => set("country", e.target.value)} /></Field>
+          <Field label="Country">
+                <CountrySelect value={form.country} onChange={(c) => setForm((f) => ({ ...f, country: c.name, contact_phone: rePrefixPhone(f.contact_phone, f.country, c) }))} />
+              </Field>
+              <Field label="Mobile number" hint="The country code fills in from the country.">
+                <PhoneInput value={form.contact_phone} country={form.country} onChange={(v) => set("contact_phone", v)} />
+              </Field>
           <Field label="Notes" className="sm:col-span-2"><Textarea rows={2} value={form.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
         </fieldset>
       </Panel>

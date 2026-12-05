@@ -10,8 +10,26 @@ export interface Developer {
   role_label: string
   permissions: string[]
   mfa_enabled: boolean
+  mfa_enabled_at: string | null
   mfa_required: boolean
+  recovery_codes_left: number
   last_login_at: string | null
+}
+
+export interface MfaSetup {
+  secret: string
+  otpauth_uri: string
+  issuer: string
+  account: string
+}
+
+export interface PlatformSecurity {
+  require_developer_mfa: boolean
+  enforced_by_server: boolean
+  updated_at: string | null
+  updated_by: string | null
+  members_without_mfa: string[]
+  recovery_code_count: number
 }
 
 export interface Plan {

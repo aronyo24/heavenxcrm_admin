@@ -1,10 +1,11 @@
 import { useState } from "react"
 import { Navigate, useLocation, useNavigate } from "react-router-dom"
-import { KeyRound, Lock, ShieldCheck, Terminal } from "lucide-react"
+import { KeyRound, LifeBuoy, Lock, ShieldCheck, Smartphone, Terminal } from "lucide-react"
 
 import { BrandLogo } from "@/components/brand-logo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { OtpInput } from "../components/TwoFactor"
 import { Field, Spinner } from "../components/widgets"
 import { ControlApiError } from "../lib/api"
 import { useControlAuth } from "../lib/auth"
@@ -17,6 +18,7 @@ export default function ControlLogin() {
   const [password, setPassword] = useState("")
   const [otp, setOtp] = useState("")
   const [needsOtp, setNeedsOtp] = useState(false)
+  const [useRecovery, setUseRecovery] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -25,21 +27,27 @@ export default function ControlLogin() {
     return <Navigate to={from && from !== "/login" ? from : "/"} replace />
   }
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const signIn = async (code?: string) => {
+    if (busy) return
     setBusy(true)
     setError(null)
     try {
-      await login(email, password, needsOtp ? otp : undefined)
+      await login(email, password, needsOtp ? (code ?? otp) : undefined)
       navigate("/", { replace: true })
     } catch (err) {
       const apiErr = err as ControlApiError
       if ((apiErr.data as { mfa_required?: boolean } | undefined)?.mfa_required) setNeedsOtp(true)
-      setError(apiErr.message)
+      // The first "enter your code" reply is a prompt, not an error.
+      const prompt = !needsOtp && (apiErr.data as { mfa_required?: boolean } | undefined)?.mfa_required
+      setError(prompt ? null : apiErr.message)
+      if (needsOtp) setOtp("")
     } finally {
       setBusy(false)
     }
   }
+
+  const submit = (e: React.FormEvent) => { e.preventDefault(); void signIn() }
+  const resetToAccount = () => { setNeedsOtp(false); setUseRecovery(false); setOtp(""); setError(null) }
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
@@ -64,31 +72,57 @@ export default function ControlLogin() {
       <div className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-sm space-y-5">
           <div className="lg:hidden"><BrandLogo className="h-9" /></div>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight">Developer sign in</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Use your HeavenxCRM team account.</p>
-          </div>
+          {needsOtp ? (
+            <div className="space-y-2 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-cyan-500/10 text-cyan-600">
+                {useRecovery ? <LifeBuoy className="h-6 w-6" /> : <Smartphone className="h-6 w-6" />}
+              </div>
+              <h2 className="text-2xl font-bold tracking-tight">Two-step verification</h2>
+              <p className="text-sm text-muted-foreground">
+                {useRecovery
+                  ? "Enter one of the recovery codes you saved when you set up 2FA. Each code works once."
+                  : <>Open your authenticator app and enter the 6-digit code for <span className="font-medium text-foreground">{email}</span>.</>}
+              </p>
+            </div>
+          ) : (
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight">Developer sign in</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Use your HeavenxCRM team account.</p>
+            </div>
+          )}
           {error && <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">{error}</div>}
-          <Field label="Work email">
-            <Input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={needsOtp} />
-          </Field>
-          <Field label="Password">
-            <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required disabled={needsOtp} />
-          </Field>
-          {needsOtp && (
-            <Field label="Authenticator code" hint="6 digits from your authenticator app.">
-              <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} autoFocus
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} required />
+          {!needsOtp && (
+            <>
+              <Field label="Work email">
+                <Input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </Field>
+              <Field label="Password">
+                <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              </Field>
+            </>
+          )}
+          {needsOtp && !useRecovery && (
+            <OtpInput value={otp} onChange={(v) => { setOtp(v); setError(null) }} onComplete={(v) => void signIn(v)} disabled={busy} autoFocus />
+          )}
+          {needsOtp && useRecovery && (
+            <Field label="Recovery code">
+              <Input autoComplete="off" spellCheck={false} placeholder="xxxxx-xxxxx" className="text-center font-mono tracking-widest"
+                value={otp} autoFocus onChange={(e) => setOtp(e.target.value.trim())} required />
             </Field>
           )}
-          <Button type="submit" className="w-full" disabled={busy}>
+          <Button type="submit" className="w-full" disabled={busy || (needsOtp && !useRecovery && otp.length !== 6)}>
             {busy && <Spinner />} {needsOtp ? "Verify and sign in" : "Sign in"}
           </Button>
           {needsOtp && (
-            <button type="button" className="w-full text-xs text-muted-foreground hover:text-foreground"
-              onClick={() => { setNeedsOtp(false); setOtp(""); setError(null) }}>
-              Use a different account
-            </button>
+            <div className="flex items-center justify-between text-xs">
+              <button type="button" className="text-muted-foreground hover:text-foreground" onClick={resetToAccount}>
+                ← Different account
+              </button>
+              <button type="button" className="font-medium text-cyan-700 hover:underline dark:text-cyan-400"
+                onClick={() => { setUseRecovery(!useRecovery); setOtp(""); setError(null) }}>
+                {useRecovery ? "Use authenticator app" : "Lost your phone? Use a recovery code"}
+              </button>
+            </div>
           )}
         </form>
       </div>

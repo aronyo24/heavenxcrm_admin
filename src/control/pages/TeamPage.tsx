@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
-import { KeyRound, LogOut, Pencil, Plus, ShieldCheck, ShieldOff, Trash2 } from "lucide-react"
+import { KeyRound, Lock, LogOut, Pencil, Plus, ShieldAlert, ShieldCheck, ShieldOff, Trash2 } from "lucide-react"
+import { Link } from "react-router-dom"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/crm/PageHeader"
@@ -9,11 +10,12 @@ import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Field, NativeSelect, Pill, Spinner } from "../components/widgets"
 import {
-  deleteTeamMember, fetchPermissionCatalog, fetchTeam, resetMemberMfa, revokeMemberSessions, saveTeamMember,
+  deleteTeamMember, fetchPermissionCatalog, fetchPlatformSecurity, fetchTeam, resetMemberMfa, revokeMemberSessions,
+  saveTeamMember, setRequireDeveloperMfa,
 } from "../lib/api"
 import { useControlAuth } from "../lib/auth"
 import { timeAgo } from "../lib/format"
-import type { PermissionCatalog, TeamMember } from "../lib/types"
+import type { PermissionCatalog, PlatformSecurity, TeamMember } from "../lib/types"
 
 const ROLES = [
   ["owner", "Owner"], ["admin", "Platform admin"], ["engineer", "Engineer"], ["support", "Support"], ["viewer", "Viewer"],
@@ -22,13 +24,28 @@ const ROLES = [
 type Draft = Partial<TeamMember> & { password?: string }
 
 export default function TeamPage() {
-  const { developer } = useControlAuth()
+  const { developer, refresh } = useControlAuth()
+  const [policy, setPolicy] = useState<PlatformSecurity | null>(null)
+  const [policyBusy, setPolicyBusy] = useState(false)
   const [team, setTeam] = useState<TeamMember[] | null>(null)
   const [catalog, setCatalog] = useState<PermissionCatalog | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const load = () => fetchTeam().then(setTeam).catch((e) => toast.error(e.message))
+  const load = () => {
+    fetchPlatformSecurity().then(setPolicy).catch(() => {})
+    return fetchTeam().then(setTeam).catch((e) => toast.error(e.message))
+  }
+  const toggleRequireMfa = async () => {
+    if (!policy) return
+    setPolicyBusy(true)
+    try {
+      const next = await setRequireDeveloperMfa(!policy.require_developer_mfa)
+      setPolicy(next)
+      await refresh()
+      toast.success(next.require_developer_mfa ? "2FA is now required for every developer" : "2FA is now optional")
+    } catch (e) { toast.error((e as Error).message) } finally { setPolicyBusy(false) }
+  }
   useEffect(() => { void load(); fetchPermissionCatalog().then(setCatalog).catch(() => {}) }, [])
 
   const save = async () => {
@@ -49,6 +66,40 @@ export default function TeamPage() {
       <PageHeader eyebrow="Administration" title="Developer team"
         description="HeavenxCRM staff with Control Center access. These accounts are separate from every company's users."
         actions={<Button onClick={() => setDraft({ role: "engineer", is_active: true, extra_permissions: [] })}><Plus className="h-4 w-4" /> Add member</Button>} />
+      {policy && (
+        <div className={`flex flex-col gap-4 rounded-xl border p-5 shadow-sm sm:flex-row sm:items-center ${policy.require_developer_mfa ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/40 bg-amber-500/5"}`}>
+          <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${policy.require_developer_mfa ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-600"}`}>
+            {policy.require_developer_mfa ? <ShieldCheck className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
+          </div>
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-semibold">Require two-factor authentication for every developer</p>
+            <p className="text-muted-foreground">
+              {policy.require_developer_mfa
+                ? "Nobody can use the Control Center until they scan the QR code and turn on 2FA."
+                : "Recommended. Developers without 2FA are asked to set it up (QR code) at their next page load."}
+              {policy.members_without_mfa.length > 0 && (
+                <> {policy.members_without_mfa.length} active member{policy.members_without_mfa.length === 1 ? " has" : "s have"} not set it up yet.</>
+              )}
+            </p>
+            {policy.enforced_by_server && (
+              <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3 w-3" /> Forced on by the server (CONTROL_REQUIRE_MFA in .env).</p>
+            )}
+            {!policy.enforced_by_server && !policy.require_developer_mfa && !developer?.mfa_enabled && (
+              <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                Turn on 2FA for your own account first in <Link to="/account" className="font-medium underline">My security</Link>.
+              </p>
+            )}
+          </div>
+          <button
+            type="button" role="switch" aria-checked={policy.require_developer_mfa} aria-label="Require 2FA for every developer"
+            disabled={policyBusy || policy.enforced_by_server || (!policy.require_developer_mfa && !developer?.mfa_enabled)}
+            onClick={toggleRequireMfa}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-50 ${policy.require_developer_mfa ? "bg-emerald-500" : "bg-muted-foreground/30"}`}
+          >
+            <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition ${policy.require_developer_mfa ? "translate-x-5" : "translate-x-0.5"}`} />
+          </button>
+        </div>
+      )}
       <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
         {!team ? <div className="p-8"><Spinner /></div> : (
           <Table>

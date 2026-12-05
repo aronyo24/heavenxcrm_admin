@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react"
 import { useLocation } from "react-router-dom"
-import { KeyRound, Monitor, ShieldCheck, Smartphone } from "lucide-react"
+import { KeyRound, Monitor, Smartphone } from "lucide-react"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/crm/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Field, Panel, Pill, Spinner } from "../components/widgets"
-import { changePassword, fetchSessions, mfaConfirm, mfaDisable, mfaSetup } from "../lib/api"
+import { Field, Panel, Pill } from "../components/widgets"
+import { TwoFactorPanel, TwoFactorStatusPill } from "../components/TwoFactor"
+import { changePassword, fetchSessions } from "../lib/api"
 import { useControlAuth } from "../lib/auth"
 import { timeAgo } from "../lib/format"
 
@@ -16,9 +17,6 @@ export default function AccountPage() {
   const location = useLocation()
   const forced = (location.state as { mfaSetup?: boolean } | null)?.mfaSetup || (developer?.mfa_required && !developer?.mfa_enabled)
   const [pw, setPw] = useState({ current: "", next: "", repeat: "" })
-  const [setup, setSetup] = useState<{ secret: string; otpauth_uri: string } | null>(null)
-  const [code, setCode] = useState("")
-  const [disablePw, setDisablePw] = useState("")
   const [sessions, setSessions] = useState<Awaited<ReturnType<typeof fetchSessions>>>([])
   const [busy, setBusy] = useState(false)
 
@@ -33,38 +31,17 @@ export default function AccountPage() {
       <PageHeader eyebrow="Administration" title="My security" description={`${developer?.full_name} · ${developer?.email} · ${developer?.role_label}`} />
       {forced && (
         <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 text-sm">
-          Two-factor authentication is required on this platform. Set it up below to continue.
+          Two-factor authentication is required for every developer. Scan the QR code below with your phone to continue.
         </div>
       )}
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title={<span className="flex items-center gap-2"><Smartphone className="h-4 w-4" /> Two-factor authentication</span>}
-          action={developer?.mfa_enabled ? <Pill value="active" label="Enabled" /> : <Pill value="warning" label="Off" />}>
-          {developer?.mfa_enabled ? (
-            developer.mfa_required ? <p className="text-sm text-muted-foreground">Required for every developer; an owner can reset it if you lose your device.</p> : (
-              <div className="space-y-3">
-                <Field label="Confirm your password to turn it off"><Input type="password" value={disablePw} onChange={(e) => setDisablePw(e.target.value)} /></Field>
-                <Button variant="outline" disabled={busy || !disablePw} onClick={() => run(async () => { setDeveloper((await mfaDisable(disablePw)).developer); toast.success("2FA disabled") })}>Disable 2FA</Button>
-              </div>
-            )
-          ) : setup ? (
-            <div className="space-y-3 text-sm">
-              <p>Add this key to Google Authenticator, Microsoft Authenticator, 1Password or similar (choose “enter a setup key”, time-based):</p>
-              <code className="block break-all rounded-lg bg-muted p-3 text-center font-mono text-base tracking-widest">{setup.secret.match(/.{1,4}/g)?.join(" ")}</code>
-              <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">otpauth URI</summary><code className="break-all">{setup.otpauth_uri}</code></details>
-              <Field label="Enter the 6-digit code it shows">
-                <Input inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
-              </Field>
-              <Button disabled={busy || code.length !== 6} onClick={() => run(async () => {
-                setDeveloper((await mfaConfirm(code)).developer); setSetup(null); setCode(""); toast.success("2FA enabled")
-              })}>{busy && <Spinner />} Verify and enable</Button>
-            </div>
-          ) : (
-            <div className="space-y-3 text-sm text-muted-foreground">
-              <p>Protect your developer account with a code from an authenticator app at every sign-in.</p>
-              <Button disabled={busy} onClick={() => run(async () => setSetup(await mfaSetup()))}><ShieldCheck className="h-4 w-4" /> Set up 2FA</Button>
-            </div>
-          )}
-        </Panel>
+        {developer && (
+          <Panel title={<span className="flex items-center gap-2"><Smartphone className="h-4 w-4" /> Two-factor authentication</span>}
+            description="A code from your phone at every sign-in."
+            action={<TwoFactorStatusPill developer={developer} />}>
+            <TwoFactorPanel developer={developer} setDeveloper={setDeveloper} />
+          </Panel>
+        )}
 
         <Panel title={<span className="flex items-center gap-2"><KeyRound className="h-4 w-4" /> Change password</span>}
           description="Signs you out of every other session.">

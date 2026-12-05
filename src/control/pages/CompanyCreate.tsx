@@ -7,6 +7,8 @@ import { PageHeader } from "@/components/crm/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { CountrySelect, PhoneInput } from "../components/CountryPhone"
+import { rePrefixPhone } from "../lib/countries"
 import { Field, NativeSelect, PasswordInput, Panel, Spinner } from "../components/widgets"
 import { createTenant, fetchPlans, uploadLogo } from "../lib/api"
 import type { Plan } from "../lib/types"
@@ -104,10 +106,10 @@ export default function CompanyCreate() {
                 <Input value={form.custom_domain} onChange={(e) => set("custom_domain", e.target.value.toLowerCase())} />
               </Field>
               <Field label="Country">
-                <Input value={form.country} onChange={(e) => set("country", e.target.value)} />
+                <CountrySelect value={form.country} onChange={(c) => setForm((f) => ({ ...f, country: c.name, contact_phone: rePrefixPhone(f.contact_phone, f.country, c) }))} />
               </Field>
-              <Field label="Contact phone">
-                <Input value={form.contact_phone} onChange={(e) => set("contact_phone", e.target.value)} />
+              <Field label="Mobile number" hint="The country code fills in from the country.">
+                <PhoneInput value={form.contact_phone} country={form.country} onChange={(v) => set("contact_phone", v)} />
               </Field>
               <Field label="Internal notes" className="sm:col-span-2">
                 <Textarea rows={2} value={form.notes} onChange={(e) => set("notes", e.target.value)} />

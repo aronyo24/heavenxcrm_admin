@@ -8,7 +8,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios"
 import { API_BASE_URL } from "@/lib/env"
 import type {
   AlertCounts, AlertSeverity, Announcement, AuditEntry, Backup, CompanySecurity, DashboardData, DatasetPage, Developer,
-  HealthData, LoginAttempt, PermissionCatalog, Plan, SecurityAlert, SecurityPolicy, StorageRow, Tenant, TeamMember, Usage,
+  HealthData, LoginAttempt, MfaSetup, PermissionCatalog, Plan, PlatformSecurity, SecurityAlert, SecurityPolicy, StorageRow, Tenant, TeamMember, Usage,
 } from "./types"
 
 export const controlClient = axios.create({
@@ -72,6 +72,10 @@ controlClient.interceptors.response.use(undefined, async (error: AxiosError) => 
   if (error.response?.status === 401 || (error.response?.status === 403 && detail?.includes("session"))) {
     window.dispatchEvent(new Event("control:unauthorized"))
   }
+  if (error.response?.status === 403 && detail?.includes("two-factor")) {
+    // 2FA became required mid-session: reload the account so the layout sends them to set it up.
+    window.dispatchEvent(new Event("control:mfa-required"))
+  }
   return Promise.reject(new ControlApiError(messageFrom(error), error.response?.status, error.response?.data))
 })
 
@@ -87,8 +91,14 @@ export const logout = () => post("/auth/logout/")
 export const fetchMe = () => get<{ developer: Developer }>("/auth/me/")
 export const changePassword = (current_password: string, new_password: string) =>
   post("/auth/change-password/", { current_password, new_password })
-export const mfaSetup = () => post<{ secret: string; otpauth_uri: string }>("/auth/mfa/setup/")
-export const mfaConfirm = (code: string) => post<{ developer: Developer }>("/auth/mfa/confirm/", { code })
+export const mfaSetup = () => post<MfaSetup>("/auth/mfa/setup/")
+export const mfaConfirm = (code: string) =>
+  post<{ developer: Developer; recovery_codes: string[] }>("/auth/mfa/confirm/", { code })
+export const regenerateRecoveryCodes = (password: string, code: string) =>
+  post<{ developer: Developer; recovery_codes: string[] }>("/auth/mfa/recovery-codes/", { password, code })
+export const fetchPlatformSecurity = () => get<PlatformSecurity>("/platform/security/")
+export const setRequireDeveloperMfa = (require_developer_mfa: boolean) =>
+  patch<PlatformSecurity>("/platform/security/", { require_developer_mfa })
 export const mfaDisable = (password: string) => post<{ developer: Developer }>("/auth/mfa/disable/", { password })
 export const fetchSessions = () =>
   get<{ id: number; created_at: string; last_seen_at: string; ip_address: string; user_agent: string; current: boolean }[]>("/auth/sessions/")

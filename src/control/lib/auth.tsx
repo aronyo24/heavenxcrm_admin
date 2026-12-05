@@ -35,8 +35,13 @@ export function ControlAuthProvider({ children }: { children: ReactNode }) {
       .catch(() => setDeveloper(null))
       .finally(() => setLoading(false))
     const onUnauthorized = () => setDeveloper(null)
+    const onMfaRequired = () => { void refresh() }
     window.addEventListener("control:unauthorized", onUnauthorized)
-    return () => window.removeEventListener("control:unauthorized", onUnauthorized)
+    window.addEventListener("control:mfa-required", onMfaRequired)
+    return () => {
+      window.removeEventListener("control:unauthorized", onUnauthorized)
+      window.removeEventListener("control:mfa-required", onMfaRequired)
+    }
   }, [refresh])
 
   const login = async (email: string, password: string, otp?: string) => {
