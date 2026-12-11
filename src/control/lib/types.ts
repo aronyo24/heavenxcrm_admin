@@ -44,7 +44,30 @@ export interface Plan {
   features: string[]
   is_active: boolean
   sort_order: number
+  /** Website pricing section (heavenxcrm/ marketing site). */
+  is_public: boolean
+  is_featured: boolean
+  tagline: string
+  /** Full price for one year; null = 12 x monthly. */
+  yearly_price: string | null
+  custom_pricing: boolean
+  cta_label: string
+  /** Website discount, 0-100 (0 = none), optional label and last day. */
+  discount_percent: number
+  discount_label: string
+  discount_ends: string | null
+  /** Read-only: discount is set and has not ended. */
+  discount_active?: boolean
   tenant_count?: number
+}
+
+/** One row of the website's "Compare every plan" table; values keyed by plan id. */
+export type ComparisonValue = boolean | string
+export interface ComparisonRow {
+  id?: number
+  group: string
+  label: string
+  values: Record<string, ComparisonValue>
 }
 
 export interface Usage {

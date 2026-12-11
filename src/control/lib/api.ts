@@ -8,7 +8,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios"
 import { API_BASE_URL } from "@/lib/env"
 import type {
   AlertCounts, AlertSeverity, Announcement, AuditEntry, Backup, CompanySecurity, DashboardData, DatasetPage, Developer,
-  HealthData, LoginAttempt, MfaSetup, PermissionCatalog, Plan, PlatformSecurity, SecurityAlert, SecurityPolicy, StorageRow, Tenant, TeamMember, Usage,
+  ComparisonRow, HealthData, LoginAttempt, MfaSetup, PermissionCatalog, Plan, PlatformSecurity, SecurityAlert, SecurityPolicy, StorageRow, Tenant, TeamMember, Usage,
 } from "./types"
 
 export const controlClient = axios.create({
@@ -82,6 +82,7 @@ controlClient.interceptors.response.use(undefined, async (error: AxiosError) => 
 const get = async <T,>(url: string, params?: Record<string, unknown>) => (await controlClient.get<T>(url, { params })).data
 const post = async <T,>(url: string, body?: unknown) => (await controlClient.post<T>(url, body)).data
 const patch = async <T,>(url: string, body?: unknown) => (await controlClient.patch<T>(url, body)).data
+const put = async <T,>(url: string, body?: unknown) => (await controlClient.put<T>(url, body)).data
 const del = async (url: string, body?: unknown) => (await controlClient.delete(url, { data: body })).data
 
 // auth
@@ -154,6 +155,8 @@ export const fetchDataset = (slug: string, dataset: string, params: { reason: st
 export const fetchPlans = () => get<Plan[]>("/plans/")
 export const savePlan = (plan: Partial<Plan>) => (plan.id ? patch<Plan>(`/plans/${plan.id}/`, plan) : post<Plan>("/plans/", plan))
 export const deletePlan = (id: number) => del(`/plans/${id}/`)
+export const fetchComparison = () => get<ComparisonRow[]>("/plans-comparison/")
+export const saveComparison = (rows: ComparisonRow[]) => put<ComparisonRow[]>("/plans-comparison/", { rows })
 
 // team
 export const fetchTeam = () => get<TeamMember[]>("/team/")
