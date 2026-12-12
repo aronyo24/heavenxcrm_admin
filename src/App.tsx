@@ -20,6 +20,7 @@ const AuditPage = lazy(() => import("@/control/pages/AuditPage"))
 const AccountPage = lazy(() => import("@/control/pages/AccountPage"))
 const AlertsPage = lazy(() => import("@/control/pages/AlertsPage"))
 const AnnouncementsPage = lazy(() => import("@/control/pages/AnnouncementsPage"))
+const InquiriesPage = lazy(() => import("@/control/pages/InquiriesPage"))
 
 export default function App() {
   return (
@@ -37,6 +38,7 @@ export default function App() {
                 <Route path="storage" element={<StoragePage />} />
                 <Route path="health" element={<HealthPage />} />
                 <Route path="plans" element={<PlansPage />} />
+                <Route path="requests" element={<InquiriesPage />} />
                 <Route path="team" element={<TeamPage />} />
                 <Route path="audit" element={<AuditPage />} />
                 <Route path="alerts" element={<AlertsPage />} />

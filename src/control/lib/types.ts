@@ -352,3 +352,40 @@ export interface Announcement {
   updated_at: string
   live: boolean
 }
+
+// website requests (demo requests and plan enquiries from the marketing site)
+export type InquiryStatus = "new" | "contacted" | "demo_scheduled" | "won" | "lost" | "spam"
+export type InquiryKind = "demo" | "plan"
+
+export interface Inquiry {
+  id: number
+  kind: InquiryKind
+  kind_label: string
+  status: InquiryStatus
+  status_label: string
+  name: string
+  company: string
+  email: string
+  phone: string
+  team_size: string
+  plan_name: string
+  plan_code: string
+  billing: "" | "monthly" | "yearly"
+  message: string
+  notes: string
+  assigned_to: number | null
+  assigned_to_name: string | null
+  handled_by_name: string | null
+  handled_at: string | null
+  page_url: string
+  ip_address: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface InquiryList {
+  count: number
+  counts: Record<InquiryStatus, number>
+  assignees: { id: number; name: string }[]
+  results: Inquiry[]
+}

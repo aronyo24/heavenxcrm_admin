@@ -1,5 +1,5 @@
 import {
-  Activity, Building2, CreditCard, Gauge, HardDrive, LayoutDashboard, Megaphone, ScrollText, ShieldAlert, ShieldCheck, Users,
+  Activity, Building2, CreditCard, Gauge, HardDrive, Inbox, LayoutDashboard, Megaphone, ScrollText, ShieldAlert, ShieldCheck, Users,
   type LucideIcon,
 } from "lucide-react"
 
@@ -10,8 +10,8 @@ export interface ControlNavItem {
   section: string
   permission?: string
   exact?: boolean
-  /** Shows the open security-alert count next to the label. */
-  badge?: "alerts"
+  /** Count next to the label: open security alerts / new website requests. */
+  badge?: "alerts" | "requests"
 }
 
 export const CONTROL_NAV: ControlNavItem[] = [
@@ -21,6 +21,7 @@ export const CONTROL_NAV: ControlNavItem[] = [
   { to: "/alerts", label: "Security alerts", icon: ShieldAlert, section: "Monitoring", permission: "security.view", badge: "alerts" },
   { to: "/storage", label: "Storage", icon: HardDrive, section: "Monitoring", permission: "tenants.view" },
   { to: "/health", label: "System health", icon: Activity, section: "Monitoring", permission: "tenants.view" },
+  { to: "/requests", label: "Website requests", icon: Inbox, section: "Business", permission: "sales.manage", badge: "requests" },
   { to: "/plans", label: "Subscription plans", icon: CreditCard, section: "Business", permission: "tenants.view" },
   { to: "/team", label: "Developer team", icon: Users, section: "Administration", permission: "team.manage" },
   { to: "/audit", label: "Audit log", icon: ScrollText, section: "Administration", permission: "audit.view" },

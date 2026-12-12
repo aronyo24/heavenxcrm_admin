@@ -8,7 +8,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios"
 import { API_BASE_URL } from "@/lib/env"
 import type {
   AlertCounts, AlertSeverity, Announcement, AuditEntry, Backup, CompanySecurity, DashboardData, DatasetPage, Developer,
-  ComparisonRow, HealthData, LoginAttempt, MfaSetup, PermissionCatalog, Plan, PlatformSecurity, SecurityAlert, SecurityPolicy, StorageRow, Tenant, TeamMember, Usage,
+  ComparisonRow, HealthData, Inquiry, InquiryKind, InquiryList, InquiryStatus, LoginAttempt, MfaSetup, PermissionCatalog, Plan, PlatformSecurity, SecurityAlert, SecurityPolicy, StorageRow, Tenant, TeamMember, Usage,
 } from "./types"
 
 export const controlClient = axios.create({
@@ -188,6 +188,14 @@ export const fetchAnnouncements = () => get<Announcement[]>("/announcements/")
 export const saveAnnouncement = (body: Partial<Announcement>) =>
   body.id ? patch<Announcement>(`/announcements/${body.id}/`, body) : post<Announcement>("/announcements/", body)
 export const deleteAnnouncement = (id: number) => del(`/announcements/${id}/`)
+
+// website requests
+export const fetchInquiries = (params: { status?: InquiryStatus | "open" | "all"; kind?: InquiryKind | ""; q?: string; limit?: number; offset?: number }) =>
+  get<InquiryList>("/inquiries/", params)
+export const fetchInquirySummary = () => get<{ new: number }>("/inquiries/summary/")
+export const updateInquiry = (id: number, body: Partial<Pick<Inquiry, "status" | "notes" | "assigned_to">>) =>
+  patch<Inquiry>(`/inquiries/${id}/`, body)
+export const deleteInquiry = (id: number) => del(`/inquiries/${id}/`)
 
 export type { StorageRow }
 

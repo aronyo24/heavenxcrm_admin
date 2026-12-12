@@ -9,7 +9,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
-import { fetchAlertSummary } from "../lib/api"
+import { fetchAlertSummary, fetchInquirySummary } from "../lib/api"
 import { useControlAuth } from "../lib/auth"
 import { CONTROL_NAV, CONTROL_SECTIONS, isActive } from "../lib/nav"
 
@@ -29,12 +29,29 @@ function useOpenAlertCount(enabled: boolean) {
   return count
 }
 
+/** Website requests nobody has handled yet; refreshed every minute and when
+ * the requests page changes one ("control:inquiries-changed"). */
+function useNewRequestCount(enabled: boolean) {
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    if (!enabled) return
+    let alive = true
+    const load = () => fetchInquirySummary().then((r) => alive && setCount(r.new)).catch(() => {})
+    void load()
+    const timer = setInterval(load, 60000)
+    window.addEventListener("control:inquiries-changed", load)
+    return () => { alive = false; clearInterval(timer); window.removeEventListener("control:inquiries-changed", load) }
+  }, [enabled])
+  return count
+}
+
 function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const { developer, logout, can } = useControlAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const items = CONTROL_NAV.filter((item) => !item.permission || can(item.permission))
   const alertCount = useOpenAlertCount(can("security.view"))
+  const requestCount = useNewRequestCount(can("sales.manage"))
 
   return (
     <div className="flex h-full flex-col">
@@ -73,6 +90,11 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
                       {item.badge === "alerts" && alertCount > 0 && (
                         <span className="ml-auto rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
                           {alertCount > 99 ? "99+" : alertCount}
+                        </span>
+                      )}
+                      {item.badge === "requests" && requestCount > 0 && (
+                        <span className="ml-auto rounded-full bg-cyan-400 px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#0b1530]" title="New website requests">
+                          {requestCount > 99 ? "99+" : requestCount}
                         </span>
                       )}
                     </Link>
