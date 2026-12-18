@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Empty, NativeSelect, Pill, Spinner, UsageBar } from "../components/widgets"
+import { OpenWorkspaceButton } from "../components/OpenWorkspace"
 import { apiUrl, fetchPlans, fetchTenants } from "../lib/api"
 import { useControlAuth } from "../lib/auth"
 import { formatBytes, formatDate, formatMb } from "../lib/format"
@@ -83,6 +84,7 @@ export default function CompaniesList() {
                   <TableHead className="text-right">Leads</TableHead>
                   <TableHead className="min-w-[180px]">Storage</TableHead>
                   <TableHead>Expires</TableHead>
+                  {can("tenants.access") && <TableHead><span className="sr-only">Open workspace</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -123,6 +125,9 @@ export default function CompaniesList() {
                       </p>
                     </TableCell>
                     <TableCell className="text-sm">{formatDate(t.subscription_end)}</TableCell>
+                    {can("tenants.access") && (
+                      <TableCell className="text-right" onClick={(e) => e.stopPropagation()}><OpenWorkspaceButton tenant={t} compact /></TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>

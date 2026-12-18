@@ -1,5 +1,5 @@
 import {
-  Activity, Building2, CreditCard, Gauge, HardDrive, Inbox, LayoutDashboard, Megaphone, ScrollText, ShieldAlert, ShieldCheck, Users,
+  Activity, Building2, CreditCard, DoorOpen, Gauge, HardDrive, Inbox, LayoutDashboard, Megaphone, ScrollText, ShieldAlert, ShieldCheck, Users,
   type LucideIcon,
 } from "lucide-react"
 
@@ -24,6 +24,7 @@ export const CONTROL_NAV: ControlNavItem[] = [
   { to: "/requests", label: "Website requests", icon: Inbox, section: "Business", permission: "sales.manage", badge: "requests" },
   { to: "/plans", label: "Subscription plans", icon: CreditCard, section: "Business", permission: "tenants.view" },
   { to: "/team", label: "Developer team", icon: Users, section: "Administration", permission: "team.manage" },
+  { to: "/workspace-access", label: "Workspace access", icon: DoorOpen, section: "Administration", permission: "audit.view" },
   { to: "/audit", label: "Audit log", icon: ScrollText, section: "Administration", permission: "audit.view" },
   { to: "/account", label: "My security", icon: ShieldCheck, section: "Administration" },
 ]

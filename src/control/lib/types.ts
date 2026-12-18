@@ -147,6 +147,31 @@ export interface AuditEntry {
   created_at: string
 }
 
+export type VisitStatus = "pending" | "active" | "closed" | "unused"
+
+/** One visit of a developer to a company's workspace. */
+export interface WorkspaceVisit {
+  id: number
+  developer_email: string
+  tenant_slug: string
+  tenant_name: string
+  reason: string
+  status: VisitStatus
+  created_at: string
+  opened_at: string | null
+  expires_at: string | null
+  last_seen_at: string | null
+  ended_at: string | null
+  end_reason: string
+  change_count: number
+  ip_address: string | null
+  user_agent: string
+}
+
+export interface WorkspaceVisitDetail extends WorkspaceVisit {
+  actions: { id: number; action: string; target: string; success: boolean; status: number | null; created_at: string }[]
+}
+
 export interface Backup {
   id: number
   kind: "manual" | "scheduled" | "pre_restore" | "pre_delete"

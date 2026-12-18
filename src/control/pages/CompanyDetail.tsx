@@ -23,6 +23,7 @@ import {
   uploadLogo,
 } from "../lib/api"
 import { useControlAuth } from "../lib/auth"
+import { OpenWorkspaceButton } from "../components/OpenWorkspace"
 import { SecurityTab } from "./CompanySecurityTab"
 import { formatBytes, formatDate, formatDateTime, formatMb, humanizeAction, timeAgo } from "../lib/format"
 import type { AuditEntry, Backup, DatasetPage, DbHealth, Plan, Tenant, Usage } from "../lib/types"
@@ -132,6 +133,7 @@ function ReadyView({ tenant, reload, setTenant }: { tenant: Tenant; reload: () =
       <Header tenant={tenant} />
 
       <div className="flex flex-wrap gap-2">
+        <OpenWorkspaceButton tenant={tenant} />
         {can("tenants.manage") && (tenant.status === "active" ? (
           <Button variant="outline" size="sm" onClick={() => setConfirm("suspend")}><PauseCircle className="h-4 w-4" /> Suspend</Button>
         ) : (

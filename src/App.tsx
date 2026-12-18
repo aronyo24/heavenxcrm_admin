@@ -17,6 +17,7 @@ const HealthPage = lazy(() => import("@/control/pages/HealthPage"))
 const PlansPage = lazy(() => import("@/control/pages/PlansPage"))
 const TeamPage = lazy(() => import("@/control/pages/TeamPage"))
 const AuditPage = lazy(() => import("@/control/pages/AuditPage"))
+const WorkspaceAccessPage = lazy(() => import("@/control/pages/WorkspaceAccessPage"))
 const AccountPage = lazy(() => import("@/control/pages/AccountPage"))
 const AlertsPage = lazy(() => import("@/control/pages/AlertsPage"))
 const AnnouncementsPage = lazy(() => import("@/control/pages/AnnouncementsPage"))
@@ -41,6 +42,7 @@ export default function App() {
                 <Route path="requests" element={<InquiriesPage />} />
                 <Route path="team" element={<TeamPage />} />
                 <Route path="audit" element={<AuditPage />} />
+                <Route path="workspace-access" element={<WorkspaceAccessPage />} />
                 <Route path="alerts" element={<AlertsPage />} />
                 <Route path="announcements" element={<AnnouncementsPage />} />
                 <Route path="account" element={<AccountPage />} />

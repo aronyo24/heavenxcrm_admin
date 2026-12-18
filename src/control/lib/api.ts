@@ -8,7 +8,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios"
 import { API_BASE_URL } from "@/lib/env"
 import type {
   AlertCounts, AlertSeverity, Announcement, AuditEntry, Backup, CompanySecurity, DashboardData, DatasetPage, Developer,
-  ComparisonRow, HealthData, Inquiry, InquiryKind, InquiryList, InquiryStatus, LoginAttempt, MfaSetup, PermissionCatalog, Plan, PlatformSecurity, SecurityAlert, SecurityPolicy, StorageRow, Tenant, TeamMember, Usage,
+  ComparisonRow, HealthData, Inquiry, InquiryKind, InquiryList, InquiryStatus, LoginAttempt, MfaSetup, PermissionCatalog, Plan, PlatformSecurity, SecurityAlert, SecurityPolicy, StorageRow, Tenant, TeamMember, Usage, WorkspaceVisit, WorkspaceVisitDetail,
 } from "./types"
 
 export const controlClient = axios.create({
@@ -175,6 +175,14 @@ export const fetchLoginAttempts = (slug: string, params: Record<string, unknown>
 export type StaffSecurityOp = "lock" | "unlock" | "logout" | "reset-mfa"
 export const staffSecurityAction = (slug: string, userId: number, op: StaffSecurityOp, reason: string) =>
   post<{ ok: boolean; sessions_ended: number }>(`/tenants/${slug}/security/users/${userId}/${op}/`, { reason })
+
+// developers inside company workspaces
+export const openWorkspace = (slug: string, reason: string) =>
+  post<{ id: number; url: string; expires_in: number }>(`/tenants/${slug}/open-workspace/`, { reason })
+export const fetchVisits = (params: { search?: string; tenant?: string; status?: string; limit?: number; offset?: number }) =>
+  get<{ count: number; active: number; results: WorkspaceVisit[] }>("/workspace-access/", params)
+export const fetchVisit = (id: number) => get<WorkspaceVisitDetail>(`/workspace-access/${id}/`)
+export const endVisit = (id: number) => post<WorkspaceVisit>(`/workspace-access/${id}/end/`)
 
 // security alerts
 export const fetchAlerts = (params: { status?: "open" | "acknowledged" | "all"; severity?: AlertSeverity | ""; tenant?: string; limit?: number; offset?: number }) =>
