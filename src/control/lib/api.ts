@@ -8,7 +8,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios"
 import { API_BASE_URL } from "@/lib/env"
 import type {
   AlertCounts, AlertSeverity, Announcement, AuditEntry, Backup, CompanySecurity, DashboardData, DatasetPage, Developer,
-  ComparisonRow, HealthData, Inquiry, InquiryKind, InquiryList, InquiryStatus, LoginAttempt, MfaSetup, PermissionCatalog, Plan, PlatformSecurity, SecurityAlert, SecurityPolicy, StorageRow, Tenant, TeamMember, Usage, WorkspaceVisit, WorkspaceVisitDetail,
+  ComparisonRow, EmailLogPage, EmailPreview, HealthData, MailboxDraft, MailPurpose, MailSettings, PlatformEmailState, SupportTicketDetail, SupportTicketList, TicketFilter, TicketPriority, TicketStatus, Inquiry, InquiryKind, InquiryList, InquiryStatus, LoginAttempt, MfaSetup, PermissionCatalog, Plan, PlatformSecurity, SecurityAlert, SecurityPolicy, StorageRow, Tenant, TeamMember, Usage, WorkspaceVisit, WorkspaceVisitDetail,
 } from "./types"
 
 export const controlClient = axios.create({
@@ -100,6 +100,18 @@ export const regenerateRecoveryCodes = (password: string, code: string) =>
 export const fetchPlatformSecurity = () => get<PlatformSecurity>("/platform/security/")
 export const setRequireDeveloperMfa = (require_developer_mfa: boolean) =>
   patch<PlatformSecurity>("/platform/security/", { require_developer_mfa })
+// platform email (Control Center -> Email)
+export const fetchPlatformEmail = () => get<PlatformEmailState>("/platform/email/")
+export const saveMailbox = (purpose: MailPurpose, body: MailboxDraft) =>
+  put<PlatformEmailState>(`/platform/email/mailboxes/${purpose}/`, body)
+export const removeMailbox = (purpose: MailPurpose) => del(`/platform/email/mailboxes/${purpose}/`) as Promise<PlatformEmailState>
+export const testMailbox = (purpose: MailPurpose, to: string) =>
+  post<{ ok: boolean; error: string; to: string; state: PlatformEmailState }>(`/platform/email/mailboxes/${purpose}/test/`, { to })
+export const saveMailSettings = (body: Partial<Omit<MailSettings, "inquiry_recipients" | "ticket_recipients">> & { inquiry_recipients?: string; ticket_recipients?: string }) =>
+  patch<PlatformEmailState>("/platform/email/settings/", body)
+export const fetchEmailPreviews = () => get<Record<string, EmailPreview>>("/platform/email/previews/")
+export const fetchEmailLog = (params: { page?: number; status?: string; purpose?: string; q?: string }) =>
+  get<EmailLogPage>("/platform/email/log/", params)
 export const mfaDisable = (password: string) => post<{ developer: Developer }>("/auth/mfa/disable/", { password })
 export const fetchSessions = () =>
   get<{ id: number; created_at: string; last_seen_at: string; ip_address: string; user_agent: string; current: boolean }[]>("/auth/sessions/")
@@ -204,6 +216,29 @@ export const fetchInquirySummary = () => get<{ new: number }>("/inquiries/summar
 export const updateInquiry = (id: number, body: Partial<Pick<Inquiry, "status" | "notes" | "assigned_to">>) =>
   patch<Inquiry>(`/inquiries/${id}/`, body)
 export const deleteInquiry = (id: number) => del(`/inquiries/${id}/`)
+
+// support tickets from company staff
+export const fetchSupportTickets = (params: {
+  status?: TicketFilter; priority?: TicketPriority | ""; tenant?: string; assigned?: "me" | "none" | ""; q?: string; limit?: number; offset?: number
+}) => get<SupportTicketList>("/support/tickets/", params)
+export const fetchSupportTicket = (id: number | string) => get<SupportTicketDetail>(`/support/tickets/${id}/`)
+export const fetchSupportSummary = () => get<{ needs_reply: number }>("/support/tickets/summary/")
+export const updateSupportTicket = (id: number, body: { status?: TicketStatus; priority?: TicketPriority; assigned_to?: number | null }) =>
+  patch<SupportTicketDetail>(`/support/tickets/${id}/`, body)
+
+function ticketForm(message: string, files: File[], status?: TicketStatus) {
+  const form = new FormData()
+  form.append("message", message)
+  if (status) form.append("status", status)
+  files.forEach((file) => form.append("files", file))
+  return form
+}
+export const replySupportTicket = (id: number, message: string, files: File[], status: TicketStatus) =>
+  post<SupportTicketDetail>(`/support/tickets/${id}/reply/`, ticketForm(message, files, status))
+export const noteSupportTicket = (id: number, message: string, files: File[]) =>
+  post<SupportTicketDetail>(`/support/tickets/${id}/note/`, ticketForm(message, files))
+export const fetchSupportAttachment = async (id: number) =>
+  (await controlClient.get<Blob>(`/support/attachments/${id}/`, { responseType: "blob" })).data
 
 export type { StorageRow }
 

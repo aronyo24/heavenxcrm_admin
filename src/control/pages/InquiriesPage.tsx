@@ -9,6 +9,7 @@ import { StatTile } from "@/components/crm/StatTile"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { useControlAuth } from "../lib/auth"
@@ -113,47 +114,73 @@ export default function InquiriesPage() {
       {!data ? <div className="flex justify-center p-10"><Spinner className="h-5 w-5" /></div> : data.results.length === 0 ? (
         <Empty>{status === "open" && !q ? "No open requests. New demo and plan requests from the website will appear here." : "No requests match."}</Empty>
       ) : (
-        <div className="space-y-3">
-          {data.results.map((i) => (
-            <button key={i.id} type="button" onClick={() => setSelected(i)}
-              className={cn(
-                "block w-full rounded-xl border border-l-4 bg-card p-4 text-left shadow-sm transition hover:border-foreground/20 hover:shadow-md",
-                STATUS_EDGE[i.status], ["lost", "spam"].includes(i.status) && "opacity-70",
-              )}>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-sm font-bold text-white">
-                  {(i.name || "?")[0].toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold">{i.name}</h3>
-                    <span className="text-sm text-muted-foreground">· {i.company}</span>
-                    <Pill value={i.status} label={STATUS_LABEL[i.status]} />
-                    {i.kind === "plan" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-inset ring-sky-500/30 dark:text-sky-300">
-                        <CreditCard className="h-3 w-3" /> {planText(i)}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/10 px-2 py-0.5 text-[11px] font-semibold text-violet-700 ring-1 ring-inset ring-violet-500/30 dark:text-violet-300">
-                        <CalendarCheck className="h-3 w-3" /> Demo{i.plan_name ? ` · ${i.plan_name}` : ""}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1"><Mail className="h-3 w-3" />{i.email}</span>
-                    {i.phone && <span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" />{i.phone}</span>}
-                    {i.team_size && <span>{i.team_size}</span>}
-                  </div>
-                  {i.message && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">“{i.message}”</p>}
-                </div>
-                <div className="flex flex-shrink-0 flex-col items-start gap-1 text-xs text-muted-foreground sm:items-end">
-                  <span title={formatDateTime(i.created_at)}>{timeAgo(i.created_at)}</span>
-                  {i.assigned_to_name && <span className="inline-flex items-center gap-1"><UserCheck className="h-3 w-3" />{i.assigned_to_name}</span>}
-                </div>
-              </div>
-            </button>
-          ))}
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+          <Table>
+            <TableHeader className="bg-muted/40">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="pl-4">Contact</TableHead>
+                <TableHead>Request</TableHead>
+                <TableHead>Email & phone</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Assigned to</TableHead>
+                <TableHead className="pr-4 text-right">Received</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.results.map((i) => (
+                <TableRow
+                  key={i.id} tabIndex={0} aria-label={`Open the request from ${i.name}`}
+                  onClick={() => setSelected(i)}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelected(i) } }}
+                  className={cn("cursor-pointer outline-none focus-visible:bg-muted/60", ["lost", "spam"].includes(i.status) && "opacity-70")}
+                >
+                  <TableCell className={cn("border-l-4 pl-3", STATUS_EDGE[i.status])}>
+                    <div className="flex min-w-[190px] items-center gap-3">
+                      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-sm font-bold text-white">
+                        {(i.name || "?")[0].toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{i.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">{i.company}</p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="max-w-[240px]">
+                      {i.kind === "plan" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-inset ring-sky-500/30 dark:text-sky-300">
+                          <CreditCard className="h-3 w-3" /> {planText(i)}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/10 px-2 py-0.5 text-[11px] font-semibold text-violet-700 ring-1 ring-inset ring-violet-500/30 dark:text-violet-300">
+                          <CalendarCheck className="h-3 w-3" /> Demo{i.plan_name ? ` · ${i.plan_name}` : ""}
+                        </span>
+                      )}
+                      {i.team_size ? <p className="mt-1 text-xs text-muted-foreground">Team: {i.team_size}</p> : null}
+                      {i.message ? <p className="mt-0.5 truncate text-xs text-muted-foreground" title={i.message}>“{i.message}”</p> : null}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="space-y-0.5 text-xs">
+                      <p className="flex items-center gap-1.5 whitespace-nowrap"><Mail className="h-3 w-3 text-muted-foreground" />{i.email}</p>
+                      {i.phone ? <p className="flex items-center gap-1.5 whitespace-nowrap tabular-nums text-muted-foreground"><Phone className="h-3 w-3" />{i.phone}</p> : null}
+                    </div>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap [&_span]:whitespace-nowrap"><Pill value={i.status} label={STATUS_LABEL[i.status]} /></TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">
+                    {i.assigned_to_name
+                      ? <span className="inline-flex items-center gap-1"><UserCheck className="h-3 w-3 text-muted-foreground" />{i.assigned_to_name}</span>
+                      : <span className="text-muted-foreground">Nobody</span>}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap pr-4 text-right text-xs">
+                    <p className="font-medium">{timeAgo(i.created_at)}</p>
+                    <p className="text-muted-foreground">{formatDateTime(i.created_at)}</p>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <div className="flex items-center justify-between border-t px-4 py-2.5 text-xs text-muted-foreground">
             <span>{data.count.toLocaleString()} request(s)</span>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" disabled={offset === 0} onClick={() => load(Math.max(0, offset - PAGE))}>Newer</Button>
@@ -164,6 +191,7 @@ export default function InquiriesPage() {
       )}
 
       <InquirySheet
+        key={selected?.id ?? "none"}
         item={selected}
         assignees={data?.assignees ?? []}
         onClose={() => setSelected(null)}
@@ -182,18 +210,12 @@ function InquirySheet({ item, assignees, onClose, onSaved, onDeleted }: {
   onDeleted: () => void
 }) {
   const { developer } = useControlAuth()
-  const [status, setStatus] = useState<InquiryStatus>("new")
-  const [notes, setNotes] = useState("")
-  const [assigned, setAssigned] = useState<number | null>(null)
+  // Remounted for each request (key), so these start from the request itself.
+  const [status, setStatus] = useState<InquiryStatus>(item?.status ?? "new")
+  const [notes, setNotes] = useState(item?.notes ?? "")
+  const [assigned, setAssigned] = useState<number | null>(item?.assigned_to ?? null)
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-
-  useEffect(() => {
-    if (!item) return
-    setStatus(item.status)
-    setNotes(item.notes)
-    setAssigned(item.assigned_to)
-  }, [item])
 
   if (!item) return <Sheet open={false} onOpenChange={onClose}><SheetContent /></Sheet>
 

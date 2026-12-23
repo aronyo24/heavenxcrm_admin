@@ -9,7 +9,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
-import { fetchAlertSummary, fetchInquirySummary } from "../lib/api"
+import { fetchAlertSummary, fetchInquirySummary, fetchSupportSummary } from "../lib/api"
 import { useControlAuth } from "../lib/auth"
 import { CONTROL_NAV, CONTROL_SECTIONS, isActive } from "../lib/nav"
 
@@ -45,6 +45,21 @@ function useNewRequestCount(enabled: boolean) {
   return count
 }
 
+/** Support tickets waiting for an answer from the team ("control:support-changed"). */
+function useSupportCount(enabled: boolean) {
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    if (!enabled) return
+    let alive = true
+    const load = () => fetchSupportSummary().then((r) => alive && setCount(r.needs_reply)).catch(() => {})
+    void load()
+    const timer = setInterval(load, 60000)
+    window.addEventListener("control:support-changed", load)
+    return () => { alive = false; clearInterval(timer); window.removeEventListener("control:support-changed", load) }
+  }, [enabled])
+  return count
+}
+
 function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const { developer, logout, can } = useControlAuth()
   const location = useLocation()
@@ -52,6 +67,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const items = CONTROL_NAV.filter((item) => !item.permission || can(item.permission))
   const alertCount = useOpenAlertCount(can("security.view"))
   const requestCount = useNewRequestCount(can("sales.manage"))
+  const supportCount = useSupportCount(can("support.manage"))
 
   return (
     <div className="flex h-full flex-col">
@@ -90,6 +106,11 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
                       {item.badge === "alerts" && alertCount > 0 && (
                         <span className="ml-auto rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
                           {alertCount > 99 ? "99+" : alertCount}
+                        </span>
+                      )}
+                      {item.badge === "support" && supportCount > 0 && (
+                        <span className="ml-auto rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#0b1530]" title="Tickets waiting for a reply">
+                          {supportCount > 99 ? "99+" : supportCount}
                         </span>
                       )}
                       {item.badge === "requests" && requestCount > 0 && (

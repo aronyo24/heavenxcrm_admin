@@ -14,7 +14,7 @@ import type { AuditEntry } from "../lib/types"
 const PAGE = 50
 const ACTION_GROUPS = [
   ["", "All actions"], ["auth", "Sign-ins"], ["tenant", "Company changes"], ["data", "Data access"], ["workspace", "Workspace access"],
-  ["security", "Security"], ["announcement", "Announcements"], ["backup", "Backups"], ["db", "Database maintenance"], ["team", "Team"], ["plan", "Plans"], ["storage", "Storage"],
+  ["security", "Security"], ["announcement", "Announcements"], ["backup", "Backups"], ["db", "Database maintenance"], ["team", "Team"], ["plan", "Plans"], ["storage", "Storage"], ["email", "Email settings"],
 ]
 
 export default function AuditPage() {

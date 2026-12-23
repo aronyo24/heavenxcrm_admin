@@ -414,3 +414,169 @@ export interface InquiryList {
   assignees: { id: number; name: string }[]
   results: Inquiry[]
 }
+
+// support tickets (apps.control.views_support)
+export type TicketStatus = "open" | "in_progress" | "waiting" | "resolved" | "closed"
+export type TicketPriority = "low" | "normal" | "high" | "urgent"
+
+export interface TicketAttachment {
+  id: number
+  name: string
+  size: number
+  content_type: string
+  is_image: boolean
+}
+
+export interface TicketEntry {
+  id: number
+  kind: "message" | "note" | "event"
+  author_type: "requester" | "support"
+  author_name: string
+  body: string
+  event: "" | "created" | "status" | "priority" | "assigned" | "seen" | "reopened"
+  data: { from?: string; to?: string; from_label?: string; to_label?: string } | null
+  created_at: string
+  attachments: TicketAttachment[]
+}
+
+export interface SupportTicket {
+  id: number
+  number: string
+  subject: string
+  category: string
+  category_label: string
+  priority: TicketPriority
+  priority_label: string
+  status: TicketStatus
+  status_label: string
+  awaiting: "support" | "requester" | "nobody"
+  requester_id: number
+  requester_name: string
+  requester_email: string
+  requester_role: string
+  requester_role_label: string
+  assigned_to: number | null
+  assigned_name: string | null
+  last_reply_at: string | null
+  last_reply_by: "support" | "requester" | ""
+  first_response_at: string | null
+  resolved_at: string | null
+  closed_at: string | null
+  created_at: string
+  updated_at: string
+  message_count: number | null
+  unread: boolean
+  tenant_slug: string
+  tenant_name: string
+  workspace_url: string
+  page_url: string
+  user_agent: string
+  support_seen_at: string | null
+  requester_seen_at: string | null
+}
+
+export interface SupportAgent { id: number; name: string }
+
+export interface SupportTicketDetail extends SupportTicket {
+  agents: SupportAgent[]
+  entries: TicketEntry[]
+  other_tickets: { id: number; number: string; subject: string; status: TicketStatus; status_label: string; created_at: string }[]
+}
+
+export interface SupportTicketList {
+  count: number
+  counts: Partial<Record<TicketStatus, number>> & { needs_reply: number; unassigned: number; mine: number; urgent: number }
+  agents: SupportAgent[]
+  companies: { slug: string; name: string }[]
+  results: SupportTicket[]
+}
+
+export type TicketFilter = "active" | "needs_reply" | "all" | TicketStatus
+
+// -- platform email (Control Center -> Email) --
+export type MailPurpose = "account" | "support" | "sales"
+export type MailSecurity = "starttls" | "ssl" | "none"
+
+export interface Mailbox {
+  is_enabled: boolean
+  from_name: string
+  from_email: string
+  reply_to: string
+  host: string
+  port: number
+  security: MailSecurity
+  username: string
+  has_password: boolean
+  last_test_at: string | null
+  last_test_ok: boolean | null
+  last_test_error: string
+  updated_at: string
+  updated_by: string | null
+}
+
+export interface MailboxRow {
+  purpose: MailPurpose
+  label: string
+  description: string
+  configured: boolean
+  ready: boolean
+  /** Who really sends this kind of mail right now. */
+  route: { via: MailPurpose | "server"; from: string }
+  mailbox: Mailbox | null
+}
+
+export interface MailSettings {
+  reset_sender: "platform" | "company"
+  inquiry_notify_team: boolean
+  inquiry_recipients: string[]
+  inquiry_autoreply: boolean
+  ticket_notify_team: boolean
+  ticket_notify_replies: boolean
+  ticket_recipients: string[]
+  ticket_autoreply: boolean
+  footer_text: string
+  effective_inquiry_recipients: string[]
+  effective_ticket_recipients: string[]
+  updated_at: string | null
+  updated_by: string | null
+}
+
+export interface MailPreset { key: string; label: string; host: string; port: number; security: MailSecurity; hint: string }
+
+export interface PlatformEmailState {
+  mailboxes: MailboxRow[]
+  settings: MailSettings
+  presets: MailPreset[]
+  server_default: { from: string; sends_real_mail: boolean }
+  stats: { sent_7d: number; failed_7d: number }
+}
+
+export interface MailboxDraft {
+  is_enabled: boolean
+  from_name: string
+  from_email: string
+  reply_to: string
+  host: string
+  port: number
+  security: MailSecurity
+  username: string
+  password: string
+}
+
+export interface EmailPreview { purpose: MailPurpose; label: string; when: string; subject: string; html: string }
+
+export interface EmailLogEntry {
+  id: number
+  kind: string
+  purpose: MailPurpose
+  sent_via: string
+  from_email: string
+  to: string
+  subject: string
+  ok: boolean
+  error: string
+  tenant_slug: string
+  created_at: string
+}
+
+export interface EmailLogPage { count: number; page: number; page_size: number; results: EmailLogEntry[] }
